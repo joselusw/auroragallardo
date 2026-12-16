@@ -64,7 +64,10 @@ test("hero and contact form remain usable on a narrow viewport", async ({ page }
   await page.getByRole("textbox", { name: "Your name" }).fill("Test person");
   await page.getByLabel("Email address").fill("test@example.com");
   await page.getByLabel("A little about your project").fill("A small project.");
-  await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 375);
+  const horizontalOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth,
+  );
+  expect(horizontalOverflow).toBe(false);
 });
 
 test("home page passes axe accessibility checks", async ({ page }) => {
