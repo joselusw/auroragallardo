@@ -1,8 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test("home page has working navigation and a keyboard-operable theme toggle", async ({ page }) => {
+test("home page has working navigation and stays light in dark system mode", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/auroragallardo/");
+  await page.evaluate(() => localStorage.setItem("portfolio-theme", "dark"));
+  await page.reload();
   await expect(
     page.getByRole("heading", { name: /products that feel clear and human/i }),
   ).toBeVisible();
@@ -10,10 +13,10 @@ test("home page has working navigation and a keyboard-operable theme toggle", as
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
   await page.getByRole("link", { name: "View my experience" }).click();
   await expect(page).toHaveURL(/#experience$/);
-  const toggle = page.getByRole("button", { name: "Switch to dark theme" });
-  await toggle.focus();
-  await page.keyboard.press("Enter");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByRole("button", { name: /theme/i })).toHaveCount(0);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute("content", "light");
+  await expect(page.locator("body")).toHaveCSS("background-color", "oklch(1 0 0)");
 });
 
 test("profile experience and contact details are based on Aurora's profile", async ({ page }) => {
