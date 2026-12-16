@@ -2,7 +2,7 @@ module.exports = {
   ci: {
     collect: {
       startServerCommand: "node_modules/.bin/astro preview --host 127.0.0.1",
-      url: ["http://127.0.0.1:4321/"],
+      url: ["http://127.0.0.1:4321/auroragallardo/"],
       numberOfRuns: 3,
     },
     assert: {
