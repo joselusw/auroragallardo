@@ -1,76 +1,198 @@
 ---
-import PageLayout from '~/layouts/PageLayout.astro';
-import StructuredData from '~/components/common/StructuredData.astro';
-import ThemeFab from '~/components/common/ThemeFab.astro';
+import { getCollection, render } from "astro:content";
+import Avatar from "@/components/Avatar.astro";
+import ContactForm from "@/components/ContactForm.astro";
+import WorkCard from "@/components/WorkCard.astro";
+import BaseLayout from "@/layouts/BaseLayout.astro";
 
-import Hero from '~/components/sections/Hero.astro';
-import Capabilities from '~/components/sections/Capabilities.astro';
-import Path from '~/components/sections/Path.astro';
-import Contact from '~/components/sections/Contact.astro';
-import Reveal from '~/components/sections/Reveal.astro';
-
-import { SITE, I18N } from 'astrowind:config';
-import { profile, links, seo } from '~/data/portfolio';
-
-const metadata = {
-  ...seo,
-  ignoreTitleTemplate: true,
-};
-
-/**
- * Structured data is built only from facts this file and config.yaml already
- * state. The `sameAs` list only claims the profiles that are actually set, so
- * a search engine is never told about a link that does not exist yet.
- */
-const personId = `${SITE?.site}/#person`;
-const structuredData = [
-  {
-    '@context': 'https://schema.org',
-    '@type': 'ProfilePage',
-    '@id': `${SITE?.site}/#webpage`,
-    url: SITE?.site,
-    name: seo.title,
-    description: seo.description,
-    inLanguage: I18N?.language,
-    isPartOf: { '@id': `${SITE?.site}/#website` },
-    about: { '@id': personId },
+const experience = (await getCollection("experience")).sort((a, b) => a.data.order - b.data.order);
+const experienceWithContent = await Promise.all(
+  experience.map(async (role) => ({
+    role,
+    Content: (await render(role)).Content,
+  })),
+);
+const projects = (await getCollection("projects"))
+  .filter((project) => !project.data.draft && project.data.featured)
+  .sort((a, b) => a.data.order - b.data.order);
+const capabilities = (await getCollection("capabilities")).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+const capabilitiesWithContent = await Promise.all(
+  capabilities.map(async (capability) => ({
+    capability,
+    Content: (await render(capability)).Content,
+  })),
+);
+const profileUrl = new URL(import.meta.env.BASE_URL, Astro.site ?? Astro.url);
+const personSchema = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: "Aurora Del Pino Gallardo",
+  url: profileUrl,
+  jobTitle: "Product Designer",
+  email: "mailto:auroradpgallardo@gmail.com",
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Málaga",
+    addressRegion: "Andalucía",
+    addressCountry: "ES",
   },
-  {
-    '@context': 'https://schema.org',
-    '@type': 'WebSite',
-    '@id': `${SITE?.site}/#website`,
-    name: SITE?.name,
-    url: SITE?.site,
-    inLanguage: I18N?.language,
-  },
-  {
-    '@context': 'https://schema.org',
-    '@type': 'Person',
-    '@id': personId,
-    name: profile.fullName,
-    jobTitle: profile.role,
-    url: SITE?.site,
-    ...(profile.email ? { email: `mailto:${profile.email}` } : {}),
-    address: {
-      '@type': 'PostalAddress',
-      addressLocality: 'Málaga',
-      addressCountry: 'ES',
-    },
-    knowsLanguage: ['es', 'en'],
-    sameAs: [links.linkedin],
-    worksFor: { '@type': 'Organization', name: 'Docline' },
-    alumniOf: { '@type': 'CollegeOrUniversity', name: 'Universidad de Málaga' },
-  },
-];
+  sameAs: ["https://www.linkedin.com/in/auroradpgallardo/"],
+  knowsAbout: [
+    "Product design",
+    "UX/UI design",
+    "Digital health",
+    "Product operations",
+    "Digital marketing",
+    "Growth marketing",
+  ],
+});
 ---
 
-<PageLayout metadata={metadata}>
-  <StructuredData slot="head" schema={structuredData} />
+<BaseLayout>
+  <main id="main">
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="wrap hero__inner">
+        <div class="hero__content" data-gaze-anchor>
+          <p class="eyebrow">Aurora Del Pino Gallardo · Product Designer</p>
+          <h1 id="hero-title">Products that feel <span class="muted">clear and human.</span></h1>
+          <p class="hero__lead">
+            I design digital experiences from research and problem definition through wireframes,
+            prototypes and validation, with a marketing background that keeps product goals in view.
+          </p>
+          <div class="hero__actions">
+            <a class="button button--primary" href="#experience">View my experience</a>
+            <a class="button button--ghost" href="#contact">Contact me</a>
+          </div>
+        </div>
+        <Avatar />
+      </div>
+    </section>
 
-  <Reveal />
-  <Hero />
-  <Capabilities />
-  <Path />
-  <Contact />
-  <ThemeFab />
-</PageLayout>
+    <section class="section" id="experience" aria-labelledby="experience-title">
+      <div class="wrap">
+        <div class="section-heading" data-reveal>
+          <p class="eyebrow">Experience</p>
+          <h2 id="experience-title">Product, operations<br /><span class="muted">and growth.</span></h2>
+        </div>
+        <div class="experience-list">
+          {experienceWithContent.map(({ role, Content }) => (
+            <article class="experience-entry" data-reveal>
+              <div class="experience-entry__meta">
+                <p class="eyebrow">{role.data.company}</p>
+                <p>{role.data.period}</p>
+                {role.data.location && <p>{role.data.location}</p>}
+              </div>
+              <div class="experience-entry__content">
+                <h3>{role.data.title}</h3>
+                <Content />
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="work" aria-labelledby="work-title">
+      <div class="wrap">
+        <div class="section-heading" data-reveal>
+          <p class="eyebrow">Selected work</p>
+          <h2 id="work-title">Case studies, when<br /><span class="muted">they’re ready to share.</span></h2>
+        </div>
+        {projects.length > 0 ? (
+          <div class="work-grid">
+            {projects.map((project) => (
+              <WorkCard project={project} featured={project.data.order === 1} />
+            ))}
+          </div>
+        ) : (
+          <p class="project-empty">TODO(content): Add verified project case studies here.</p>
+        )}
+      </div>
+    </section>
+
+    <section class="section" id="services" aria-labelledby="services-title">
+      <div class="wrap">
+        <div class="section-heading" data-reveal>
+          <p class="eyebrow">Areas of focus</p>
+          <h2 id="services-title">Design with a view<br /><span class="muted">of the whole product.</span></h2>
+        </div>
+        <div class="services-grid">
+          {capabilitiesWithContent.map(({ capability, Content }) => (
+            <article class="service" data-reveal>
+              <h3>{capability.data.title}</h3>
+              <Content />
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="about" aria-labelledby="about-title">
+      <div class="wrap about-grid">
+        <div data-reveal>
+          <p class="eyebrow">About</p>
+          <h2 id="about-title">A product designer<br /><span class="muted">with a marketer’s lens.</span></h2>
+        </div>
+        <div class="about-copy" data-reveal>
+          <p>
+            <strong>I’m Aurora Del Pino Gallardo, a product-focused UX/UI designer based in Málaga.</strong>
+            I work on SaaS and digital-health experiences, connecting user needs with product strategy.
+          </p>
+          <p>
+            My background in digital marketing and growth brings another perspective to product work:
+            understanding audiences, communicating value and making decisions with evidence.
+          </p>
+          <div class="education">
+            <h3>Education &amp; learning</h3>
+            <p><strong>Master’s in UX/UI</strong> · Aula Creactiva · 2025</p>
+            <p><strong>Marketing and Market Research</strong> · University of Málaga · 2019–2023</p>
+            <p>
+              <strong>Additional training:</strong> User Experience and Interface Design (UX/UI);
+              Creando Talento Digital en SEM
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section contact-section" id="contact" aria-labelledby="contact-title">
+      <div class="wrap contact-section__inner" data-reveal>
+        <p class="eyebrow">Contact</p>
+        <h2 id="contact-title">Have a product challenge?<br /><span class="muted">Let’s talk.</span></h2>
+        <a class="contact-email" href="mailto:auroradpgallardo@gmail.com">
+          auroradpgallardo@gmail.com
+        </a>
+        <nav class="social-links" aria-label="Social profiles">
+          <a href="https://www.linkedin.com/in/auroradpgallardo/" rel="me">LinkedIn</a>
+        </nav>
+        <details class="contact-form-disclosure">
+          <summary>Prefer a form? Send a note.</summary>
+          <ContactForm />
+        </details>
+      </div>
+    </section>
+  </main>
+  <script is:inline type="application/ld+json" set:html={personSchema}></script>
+  <script>
+    const revealTargets = document.querySelectorAll<HTMLElement>("[data-reveal]");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    if (revealTargets.length && !reducedMotion.matches && "IntersectionObserver" in window) {
+      document.documentElement.classList.add("has-reveal");
+      const revealObserver = new IntersectionObserver(
+        (entries, observer) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("is-visible");
+              observer.unobserve(entry.target);
+            }
+          }
+        },
+        { threshold: 0.12 },
+      );
+      revealTargets.forEach((element) => revealObserver.observe(element));
+    }
+  </script>
+</BaseLayout>

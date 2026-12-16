@@ -1,0 +1,38 @@
+---
+const base = import.meta.env.BASE_URL;
+---
+
+<div
+  class="avatar-stage"
+  data-avatar
+  role="img"
+  aria-label="Animated illustration"
+>
+  <div class="avatar-card">
+    <picture class="avatar-poster">
+      <source srcset={`${base}sprites/avatar-center.avif`} type="image/avif" />
+      <img
+        src={`${base}sprites/avatar-center.webp`}
+        alt=""
+        width="432"
+        height="768"
+        fetchpriority="high"
+        decoding="sync"
+      />
+    </picture>
+    <gaze-girl
+      class="avatar-animation"
+      radius="450"
+      left-anchor="[data-gaze-anchor]"
+      left-band="60"
+      left-reach="1100"
+      data-pose="center"
+      aria-hidden="true"
+    ></gaze-girl>
+  </div>
+  <p class="avatar-caption">Psst. She’s watching your cursor.</p>
+</div>
+
+<script>
+  import "@/lib/avatar/gaze-girl";
+</script>

@@ -1,0 +1,43 @@
+---
+import { getCollection, render } from "astro:content";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+
+export async function getStaticPaths() {
+  const projects = (await getCollection("projects")).filter((project) => !project.data.draft);
+  return projects.map((project) => ({
+    params: { slug: project.id },
+    props: { project },
+  }));
+}
+
+const { project } = Astro.props;
+const { Content } = await render(project);
+const { title, description, client, category, metric, outcome, services } = project.data;
+const base = import.meta.env.BASE_URL;
+---
+
+<BaseLayout title={`${client} — ${title}`} description={description} canonical={`/work/${project.id}/`}>
+  <main id="main">
+    <article class="case-study shell" id="top">
+      <a class="back-link" href={`${base}#work`}>← Back to selected work</a>
+      <header class="case-study__header">
+        <p class="eyebrow"><mark class="ph">{category} · {client}</mark></p>
+        <h1><mark class="ph">{title}</mark></h1>
+        <p class="case-study__intro"><mark class="ph">{description}</mark></p>
+        <div class="case-study__result">
+          <strong><mark class="ph">{metric}</mark></strong>
+          <p><mark class="ph">{outcome}</mark></p>
+        </div>
+        <ul class="case-study__services" aria-label="Services">
+          {services.map((service) => <li><mark class="ph">{service}</mark></li>)}
+        </ul>
+      </header>
+      <div class="case-study__body">
+        <div class="case-study__placeholder" aria-hidden="true">
+          <span>{client}</span>
+        </div>
+        <div class="prose"><Content /></div>
+      </div>
+    </article>
+  </main>
+</BaseLayout>

@@ -1,0 +1,70 @@
+---
+import "../styles/global.css";
+import geistFont from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
+import Header from "@/components/Header.astro";
+import SEO from "@/components/SEO.astro";
+
+interface Props {
+  title?: string;
+  description?: string;
+  canonical?: string;
+}
+
+const { title, description, canonical } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="preload" href={geistFont} as="font" type="font/woff2" crossorigin />
+    <script is:inline>
+      try {
+        const savedTheme = localStorage.getItem("portfolio-theme");
+        const preferredDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = savedTheme || (preferredDark ? "dark" : "light");
+      } catch (error) {
+        console.error("Could not read the saved theme preference.", error);
+        document.documentElement.dataset.theme = "light";
+      }
+    </script>
+    <SEO title={title} description={description} canonical={canonical} />
+  </head>
+  <body>
+    <Header />
+    <slot />
+    <footer class="site-footer">
+      <div class="wrap site-footer__inner">
+        <span>© <span data-current-year></span> Aurora Del Pino Gallardo</span>
+        <span>Designed with care.</span>
+      </div>
+    </footer>
+    <script>
+      const year = document.querySelector("[data-current-year]");
+      if (year) year.textContent = String(new Date().getFullYear());
+
+      const toggle = document.querySelector<HTMLButtonElement>("[data-theme-toggle]");
+      if (toggle) {
+        const dark = document.documentElement.dataset.theme === "dark";
+        toggle.setAttribute("aria-pressed", String(dark));
+        toggle.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+      }
+
+      toggle?.addEventListener("click", () => {
+        const root = document.documentElement;
+        const dark = root.dataset.theme !== "dark";
+        root.dataset.theme = dark ? "dark" : "light";
+        toggle.setAttribute("aria-pressed", String(dark));
+        toggle.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+        try {
+          localStorage.setItem("portfolio-theme", dark ? "dark" : "light");
+        } catch (error) {
+          console.error("Could not save theme preference.", error);
+        }
+      });
+    </script>
+  </body>
+</html>

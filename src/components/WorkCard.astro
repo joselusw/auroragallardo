@@ -1,0 +1,28 @@
+---
+import type { CollectionEntry } from "astro:content";
+
+interface Props {
+  project: CollectionEntry<"projects">;
+  featured?: boolean;
+}
+
+const { project, featured = false } = Astro.props;
+const { title, client, category, metric, outcome } = project.data;
+const base = import.meta.env.BASE_URL;
+---
+
+<a
+  class:list={["work-card", featured && "work-card--featured"]}
+  href={`${base}work/${project.id}/`}
+  data-reveal
+>
+  <div class="work-card__top">
+    <span class="work-card__tag"><mark class="ph">{category} · {client}</mark></span>
+    <h3><mark class="ph">{title}</mark></h3>
+  </div>
+  <div class="work-card__bottom">
+    <p class="work-card__metric"><mark class="ph">{metric}</mark></p>
+    <p><mark class="ph">{outcome}</mark></p>
+    <span class="work-card__arrow" aria-hidden="true">↗</span>
+  </div>
+</a>

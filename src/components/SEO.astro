@@ -1,0 +1,29 @@
+---
+interface Props {
+  title?: string;
+  description?: string;
+  canonical?: string;
+}
+
+const {
+  title = "Aurora Del Pino Gallardo — Product Designer",
+  description = "Aurora Del Pino Gallardo is a product-focused UX/UI designer working across SaaS, digital health, product operations and growth.",
+  canonical = "",
+} = Astro.props;
+const siteRoot = new URL(import.meta.env.BASE_URL, Astro.site ?? Astro.url);
+const pageUrl = new URL(canonical.replace(/^\/+/, ""), siteRoot);
+const imageUrl = new URL("og-image.png", siteRoot);
+---
+
+<title>{title}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={pageUrl} />
+<meta property="og:type" content="website" />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={pageUrl} />
+<meta property="og:image" content={imageUrl} />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={imageUrl} />
