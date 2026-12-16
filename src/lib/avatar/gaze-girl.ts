@@ -1,4 +1,4 @@
-import { gazeZones } from "./math";
+import { clamp01, gazeAim, smooth } from "./math";
 
 const LEFT = Array.from({ length: 28 }, (_, index) => `f${11 + index}`);
 const UP = Array.from({ length: 25 }, (_, index) => `f${132 + index}`);
@@ -6,7 +6,6 @@ const BLINK_LO = 6;
 const BLINK_HI = 12;
 const FRAME_WIDTH = 432;
 const FRAME_HEIGHT = 768;
-const PLAYBACK_FPS = 24;
 const BASE_URL = import.meta.env.BASE_URL;
 
 type Axis = "l" | "u";
@@ -27,6 +26,8 @@ class GazeGirl extends HTMLElement {
   private observer: IntersectionObserver | undefined;
   private mouse: Point | null = null;
   private p: Playheads = { l: 0, u: 0 };
+  private v: Playheads = { l: 0, u: 0 };
+  private side: "lo" | "hi" = "lo";
   private axis: Axis = "l";
   private signature = "";
   private animationFrame = 0;
@@ -67,11 +68,10 @@ class GazeGirl extends HTMLElement {
     if (this.reducedMotion.matches) {
       this.mouse = null;
       this.p = { l: 0, u: 0 };
-      this.axis = "l";
+      this.v = { l: 0, u: 0 };
       this.stop();
       if (this.images) this.draw();
       this.dataset.pose = "center";
-      this.dataset.frame = "0";
     } else {
       this.scheduleLoading();
       this.start();
@@ -245,7 +245,7 @@ class GazeGirl extends HTMLElement {
     const anchorSelector = this.getAttribute("left-anchor");
     const anchor = anchorSelector ? document.querySelector(anchorSelector) : null;
     const anchorBounds = anchor?.getBoundingClientRect();
-    const zones = gazeZones({
+    const { a, b } = gazeAim({
       pointer: this.mouse,
       origin,
       radius: this.radius,
@@ -254,73 +254,82 @@ class GazeGirl extends HTMLElement {
       leftReach: positiveAttribute(this, "left-reach", 1100),
     });
 
-    const requestedAxis: Axis | null = zones.up ? "u" : zones.left ? "l" : null;
-    if (requestedAxis && requestedAxis !== this.axis && this.p[this.axis] === 0) {
-      this.axis = requestedAxis;
+    if (this.axis === "l" && b > a * 1.25 + 0.05) this.axis = "u";
+    else if (this.axis === "u" && a > b * 1.25 + 0.05) this.axis = "l";
+
+    const idleL = 1 - smooth(clamp01(this.p.l / 2));
+    const idleU = 1 - smooth(clamp01(this.p.u / 2));
+    let targetL = 0;
+    let targetU = 0;
+    if (this.axis === "l") targetL = Math.max(a, b) * (LEFT.length - 1) * idleU;
+    else targetU = Math.max(a, b) * (UP.length - 1) * idleL;
+
+    if (targetL > 9.5) this.side = "hi";
+    else if (targetL < 8.5) this.side = "lo";
+    if (targetL > BLINK_LO && targetL < BLINK_HI) {
+      targetL = this.side === "hi" ? BLINK_HI : BLINK_LO;
     }
 
-    const currentAxis = this.axis;
-    const frames = currentAxis === "l" ? LEFT : UP;
-    const target = requestedAxis === currentAxis ? frames.length - 1 : 0;
-    const current = this.p[currentAxis];
-    let next =
-      current +
-      Math.sign(target - current) * Math.min(dt * PLAYBACK_FPS, Math.abs(target - current));
-
-    if (currentAxis === "l" && target > current) {
-      if (current < BLINK_LO && next > BLINK_LO) next = BLINK_LO;
-      else if (current >= BLINK_LO && current < BLINK_HI) next = BLINK_HI;
-    } else if (currentAxis === "l" && target < current) {
-      if (current > BLINK_HI && next < BLINK_HI) next = BLINK_HI;
-      else if (current <= BLINK_HI && current > BLINK_LO) next = BLINK_LO;
+    const frequency = 12;
+    const steps = 3;
+    const step = dt / steps;
+    for (let index = 0; index < steps; index += 1) {
+      this.v.l += (frequency ** 2 * (targetL - this.p.l) - 2 * frequency * this.v.l) * step;
+      this.v.u += (frequency ** 2 * (targetU - this.p.u) - 2 * frequency * this.v.u) * step;
+      this.p.l += this.v.l * step;
+      this.p.u += this.v.u * step;
     }
 
-    this.p[currentAxis] = next;
-    if (next === 0 && requestedAxis && requestedAxis !== currentAxis) {
-      this.axis = requestedAxis;
-    }
-
-    const activePosition = this.p[this.axis];
-    const activeFrames = this.axis === "l" ? LEFT : UP;
-    const frame = Math.floor(activePosition);
-    const active = requestedAxis === this.axis || activePosition > 0;
-    const pose = active ? (this.axis === "u" ? "up" : "left") : "center";
+    this.p.l = Math.max(0, Math.min(LEFT.length - 1, this.p.l));
+    this.p.u = Math.max(0, Math.min(UP.length - 1, this.p.u));
+    const pose = this.p.u > 0.2 && this.p.u > this.p.l ? "up" : this.p.l > 0.2 ? "left" : "center";
     this.dataset.pose = pose;
-    this.dataset.frame = String(frame);
 
-    const signature = `${this.axis}|${frame}`;
+    const signature = `${this.p.l.toFixed(3)}|${this.p.u.toFixed(3)}`;
     if (signature !== this.signature) {
       this.signature = signature;
       this.draw();
     }
 
-    const settledTarget = requestedAxis === this.axis ? activeFrames.length - 1 : 0;
-    const unsettled = activePosition !== settledTarget;
+    const unsettled =
+      Math.abs(targetL - this.p.l) + Math.abs(targetU - this.p.u) > 0.01 ||
+      Math.abs(this.v.l) + Math.abs(this.v.u) > 0.01;
     if (unsettled) this.animationFrame = requestAnimationFrame((time) => this.tick(time));
     else this.stop();
   }
 
-  private drawStrip(key: "left" | "up", frames: string[], position: number): void {
+  private drawStrip(key: "left" | "up", frames: string[], position: number, alpha: number): void {
     if (!this.images) return;
     const image = this.images[key];
-    const frame = Math.min(Math.floor(position), frames.length - 1);
-    this.context.clearRect(0, 0, FRAME_WIDTH, FRAME_HEIGHT);
-    this.context.drawImage(
-      image,
-      frame * FRAME_WIDTH,
-      0,
-      FRAME_WIDTH,
-      FRAME_HEIGHT,
-      0,
-      0,
-      FRAME_WIDTH,
-      FRAME_HEIGHT,
-    );
+    const index = Math.floor(position);
+    const fraction = position - index;
+    const drawFrame = (frame: number): void => {
+      this.context.drawImage(
+        image,
+        frame * FRAME_WIDTH,
+        0,
+        FRAME_WIDTH,
+        FRAME_HEIGHT,
+        0,
+        0,
+        FRAME_WIDTH,
+        FRAME_HEIGHT,
+      );
+    };
+
+    this.context.globalAlpha = alpha;
+    drawFrame(Math.min(index, frames.length - 1));
+    if (fraction > 0.002) {
+      this.context.globalAlpha = fraction;
+      drawFrame(Math.min(frames.length - 1, index + 1));
+    }
+    this.context.globalAlpha = 1;
   }
 
   private draw(): void {
-    const key = this.axis === "l" ? "left" : "up";
-    this.drawStrip(key, key === "left" ? LEFT : UP, this.p[this.axis]);
+    const upAlpha = smooth(clamp01(this.p.u / 1.2));
+    if (upAlpha < 1) this.drawStrip("left", LEFT, this.p.l, 1);
+    if (upAlpha > 0) this.drawStrip("up", UP, this.p.u, upAlpha);
   }
 }
 

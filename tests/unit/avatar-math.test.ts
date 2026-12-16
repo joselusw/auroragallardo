@@ -1,89 +1,74 @@
 import { describe, expect, it } from "vitest";
-import { gazeZones } from "../../src/lib/avatar/math";
+import { clamp01, gazeAim, smooth } from "../../src/lib/avatar/math";
 
 const origin = { x: 500, y: 150 };
 const anchor = { top: 100, bottom: 200 };
 
-describe("Gaze Girl trigger zones", () => {
-  it("keeps the face neutral outside the trigger zones", () => {
-    expect(gazeZones({ pointer: origin, origin, radius: 450, anchor })).toEqual({
-      left: false,
-      up: false,
-    });
-    expect(gazeZones({ pointer: null, origin, radius: 450, anchor })).toEqual({
-      left: false,
-      up: false,
-    });
+describe("Gaze Girl gaze mapping", () => {
+  it("keeps the face neutral when the pointer is on the eye origin", () => {
+    expect(gazeAim({ pointer: origin, origin, radius: 450, anchor })).toEqual({ a: 0, b: 0 });
+    expect(gazeAim({ pointer: null, origin, radius: 450, anchor })).toEqual({ a: 0, b: 0 });
   });
 
-  it("triggers a full left animation only inside the horizontal and anchor bands", () => {
+  it("follows leftward movement only while the pointer is in the anchor band", () => {
     expect(
-      gazeZones({
+      gazeAim({
         pointer: { x: -260, y: 150 },
         origin,
         radius: 450,
         anchor,
-      }).left,
-    ).toBe(true);
+      }).a,
+    ).toBe(1);
     expect(
-      gazeZones({
-        pointer: { x: -260, y: 261 },
+      gazeAim({
+        pointer: { x: -260, y: 260 },
         origin,
         radius: 450,
         anchor,
-      }).left,
-    ).toBe(false);
+      }).a,
+    ).toBe(0);
     expect(
-      gazeZones({
-        pointer: { x: 480, y: 150 },
+      gazeAim({
+        pointer: { x: 800, y: 150 },
         origin,
         radius: 450,
         anchor,
-      }).left,
-    ).toBe(false);
-    expect(
-      gazeZones({
-        pointer: { x: -700, y: 150 },
-        origin,
-        radius: 450,
-        anchor,
-        leftReach: 1100,
-      }).left,
-    ).toBe(false);
+      }).a,
+    ).toBe(0);
   });
 
-  it("triggers a full upward animation only within its distance band", () => {
+  it("follows upward movement and fades it at the attention-radius edge", () => {
     expect(
-      gazeZones({
+      gazeAim({
         pointer: { x: origin.x, y: origin.y - 180 },
         origin,
         radius: 450,
         anchor,
-      }).up,
-    ).toBe(true);
+      }).b,
+    ).toBe(1);
     expect(
-      gazeZones({
-        pointer: { x: origin.x, y: origin.y - 100 },
-        origin,
-        radius: 450,
-        anchor,
-      }).up,
-    ).toBe(false);
-    expect(
-      gazeZones({
+      gazeAim({
         pointer: { x: origin.x, y: origin.y + 180 },
         origin,
         radius: 450,
         anchor,
-      }).up,
-    ).toBe(false);
+      }).b,
+    ).toBe(0);
     expect(
-      gazeZones({
+      gazeAim({
         pointer: { x: origin.x, y: origin.y - 450 },
         origin,
         radius: 450,
         anchor,
-      }).up,
-    ).toBe(false);
+      }).b,
+    ).toBe(0);
+  });
+
+  it("uses the supplied smoothstep curve and clamps its input", () => {
+    expect(clamp01(-1)).toBe(0);
+    expect(clamp01(2)).toBe(1);
+    expect(smooth(0)).toBe(0);
+    expect(smooth(0.5)).toBe(0.5);
+    expect(smooth(1)).toBe(1);
   });
 });

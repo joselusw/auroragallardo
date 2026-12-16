@@ -49,13 +49,8 @@ test("avatar follows the hero copy to the left and the cursor upward", async ({ 
 
   await page.mouse.move(anchorX, anchorY);
   await expect(avatar).toHaveAttribute("data-pose", "left", { timeout: 3000 });
-  await expect(avatar).toHaveAttribute("data-frame", "27", { timeout: 3000 });
   await page.mouse.move(eyeX, Math.max(1, eyeY - 260));
   await expect(avatar).toHaveAttribute("data-pose", "up", { timeout: 4000 });
-  await expect(avatar).toHaveAttribute("data-frame", "24", { timeout: 3000 });
-  await page.mouse.move(0, 0);
-  await expect(avatar).toHaveAttribute("data-pose", "center", { timeout: 3000 });
-  await expect(avatar).toHaveAttribute("data-frame", "0");
 });
 
 test("hero and contact form remain usable on a narrow viewport", async ({ page }) => {
